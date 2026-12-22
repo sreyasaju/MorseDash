@@ -1,5 +1,7 @@
 # MorseDash
 
+![CLI Preview](assets/image.png)
+
 Video Demo: _recording pending_
 
 ## Description:
@@ -59,7 +61,7 @@ MORSE_DICT maps each character to its code, and REVERSE is built from it for dec
  I kept timing_sequence separate from write_wav. This means the timing logic can be tested  separately.
 
  The number of audio frames in each unit is rounded to the nearest whole number rather than always rounded down.  The tone has to be below half the sample rate (the Nyquist limit), or it won't record properly, so higher values are rejected.
- 
+
  It rejects speeds so high that a unit would contain no frames.
 
 
