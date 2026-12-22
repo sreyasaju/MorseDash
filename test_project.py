@@ -1,7 +1,7 @@
 import wave
 import pytest
 
-from project import decode, encode, timing_sequence, write_wav
+from project import decode, encode, write_wav, timing_sequence
 
 
 def test_encode():
