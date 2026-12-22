@@ -18,9 +18,9 @@ MORSE_DICT = {
     '1': '.----', '2': '..---', '3': '...--', 
     '4': '....-', '5': '.....', '6': '-....',
     '7': '--...', '8': '---..', '9': '----.',
-    '0': '-----', ',': '--..--', '.': '.-.-.-',
-    '?': '..--..', '/': '-..-.', '-': '-....-', 
-    '(': '-.--.', ')': '-.--.-', '!': '-.-.--'
+    '0': '-----', ',': '--..--', '.': '.-.-.-', "'": '.----.',
+    '?': '..--..', '/': '-..-.', '-': '-....-', ':': '---...',
+    '(': '-.--.', ')': '-.--.-', '!': '-.-.--', '"': '.-..-.',
 }
 
 
@@ -51,18 +51,17 @@ def decode(morse):
     if any(not word.strip() for word in words):
         raise ValueError("Invalid word separator.")
 
-    words = []
+    decoded_words = []
 
-    for word in morse.split("/"):
+    for word in words:
         letters = []
         for code in word.split():
             if code not in REVERSE:
                 raise ValueError(f"Morse code '{code}' cannot be decoded.")
             letters.append(REVERSE[code])
         # to prevent adding empty words incase there are trailing spaces.
-        if letters:
-            words.append("".join(letters))
-    return " ".join(words)
+        decoded_words.append("".join(letters))
+    return " ".join(decoded_words)
 
 
 def timing_sequence(morse):
@@ -76,7 +75,14 @@ def timing_sequence(morse):
     """
     sequence = []
 
-    words = [w.split() for w in morse.split("/") if w.strip()]
+    if not morse.strip():
+        return []
+
+    raw_words = morse.split("/")
+    if any(not word.strip() for word in raw_words):
+        raise ValueError("Invalid word separator.")
+
+    words = [w.split() for w in raw_words]
 
     for word_index, letters in enumerate(words):
         if word_index>0:
@@ -112,7 +118,7 @@ def write_wav(morse, path, wpm=15, frequency=600, sample_rate=8000):
         raise ValueError("Frequency must be greater than 0.")
     if sample_rate <= 0:
         raise ValueError("Sample rate must be greater than 0.")
-    if frequency >= sample_rate / 2: # because you need at least two samples per cycle to capture a wave's peaks and troughs without losing its identity.
+    if frequency >= sample_rate / 2: # because you need at least two samples per cycle!!
         raise ValueError("Frequency must be below half the sample rate.")
 
     
@@ -219,7 +225,7 @@ def run_choice(choice):
 
     console.input("\nPress Enter to return to the menu...")
 
-def main():
+def run_menu():
     menu = "\n".join([
         "[1] Encode text",
         "[2] Decode Morse",
@@ -243,6 +249,13 @@ def main():
                 "[bold red]Invalid choice. Please enter a number from 1 to 5.[/]"
             )
             console.input("\nPress Enter to continue...")
+
+
+def main(): 
+    try:
+        run_menu()
+    except (KeyboardInterrupt, EOFError):
+        console.print("\nGoodbye!", style=f"bold {GREEN}")
 
 if __name__ == "__main__":
     main()
