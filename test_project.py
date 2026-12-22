@@ -11,7 +11,7 @@ def test_encode():
     assert encode("PYTHON 3.9") == ".--. -.-- - .... --- -. / ...-- .-.-.- ----."
 
     with pytest.raises(ValueError):
-        encode("INVALID CHARACTERS!")
+        encode("INVALID CHARACTERS#")
 
 
 def test_decode():
