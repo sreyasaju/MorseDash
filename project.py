@@ -1,4 +1,8 @@
-import argparse
+from rich.console import Console
+from rich.panel import Panel
+from rich.align import Align
+from rich.prompt import Prompt
+from rich.text import Text
 import math
 import struct
 import wave
@@ -16,7 +20,7 @@ MORSE_DICT = {
     '7': '--...', '8': '---..', '9': '----.',
     '0': '-----', ',': '--..--', '.': '.-.-.-',
     '?': '..--..', '/': '-..-.', '-': '-....-', 
-    '(': '-.--.', ')': '-.--.-'
+    '(': '-.--.', ')': '-.--.-', '!': '-.-.--'
 }
 
 
@@ -133,55 +137,93 @@ def write_wav(morse, path, wpm=15, frequency=600, sample_rate=8000):
         wav_file.writeframes(audio_samples)
     return sample_index
 
+morse_dash_banner = r"""
+ __  __                     _____            _     
+|  \/  |                   |  __ \          | |    
+| \  / | ___  _ __ ___  ___| |  | | __ _ ___| |__  
+| |\/| |/ _ \| '__/ __|/ _ \ |  | |/ _` / __| '_ \ 
+| |  | | (_) | |  \__ \  __/ |__| | (_| \__ \ | | |
+|_|  |_|\___/|_|  |___/\___|_____/ \__,_|___/_| |_|
+
+"""
+
+LAVENDER = "#858cff"
+BLUE = "#2de3ff"
+CYAN = "#00f4e4"
+GREEN = "#00f282"
+PINK = "#ff9dca"
+
+console = Console()
+
+
+def show_screen(title):
+    console.clear()
+    console.print(Align.center(Text(morse_dash_banner, style=f"bold {LAVENDER}")))
+    console.print(Align.center(Text(title, style=f"bold {LAVENDER}")))
+
+
+def show_box(content, title, colour):
+    panel = Panel(Text(content), title=title, border_style=colour, padding=(1, 4))
+    console.print(Align.center(panel))
+
+
+def run_choice(choice):
+    titles = {
+        "1": "Encode text",
+        "2": "Decode Morse",
+        "3": "Timing sequence",
+        "4": "Save audio",
+    }
+    show_screen(titles[choice])
+
+    if choice == "1":
+        show_box("Type the text to encode", "Input", LAVENDER)
+    else:
+        show_box("Type the Morse code (use / between words)", "Input", LAVENDER)
+
+    user_input = console.input(f"[bold {BLUE}]> [/]").strip()
+    if not user_input:
+        return
+
+    try:
+        if choice == "1":
+            result = encode(user_input)
+        elif choice == "2":
+            result = decode(user_input)
+        elif choice == "3":
+            result = str(timing_sequence(user_input))
+        else:
+            path = Prompt.ask("File name", default="output.wav")
+            wpm = int(Prompt.ask("Words per minute", default="15"))
+            write_wav(user_input, path, wpm)
+            result = f"Audio saved to {path}"
+
+        show_box(result, "Result", GREEN)
+    except (ValueError, OSError) as error:
+        show_box(str(error), "Error", PINK)
+
+    console.input("\nPress Enter to return to the menu...")
+
 
 def main():
-    parser = argparse.ArgumentParser(description="A morse code convertor tool!")
-    subparsers = parser.add_subparsers(dest="command", required=True)
+    menu = "\n".join([
+        "[1] Encode text",
+        "[2] Decode Morse",
+        "[3] Timing sequence",
+        "[4] Save audio",
+        "[5] Quit",
+    ])
 
+    while True:
+        show_screen("Main Menu")
+        show_box(menu, "Menu", CYAN)
+        choice = console.input(f"[bold {BLUE}]Enter choice [1-5]: [/]").strip()
 
-    enc = subparsers.add_parser("encode", help="Encode a text to morse code")
-    enc.add_argument("text", nargs="+", type=str, help="Text to encode")
-
-    dec = subparsers.add_parser("decode", help="Decode morse code to text")
-    dec.add_argument("morse", nargs="+", type=str, help="Morse code to decode")
-
-    tim = subparsers.add_parser("timing", help="Generate timing sequence from morse code")
-    tim.add_argument("morse", nargs="+", type=str, help="Morse code to process")
-
-    audio = subparsers.add_parser("audio", help="Generate audio from morse code")
-    audio.add_argument("morse", nargs="+", type=str, help="Morse code to convert to audio")
-    audio.add_argument("--path", type=str, default="output.wav", help="Path to save the audio file")
-    audio.add_argument(
-        "--wpm", type=int, default=15, help="Transmission speed in words per minute"
-    )
-
-    audio.add_argument(
-        "--frequency", type=int, default=600,
-                   help="Audio tone frequency in Hz"
-        )
-
-    audio.add_argument(
-        "--sample-rate", type=int, default=8000, help="Audio sample rate in Hz"
-        )
-    args = parser.parse_args()
-    try:
-        if args.command == "encode":
-            print(encode(" ".join(args.text)))
-        elif args.command == "decode":
-            print(decode(" ".join(args.morse)))
-        elif args.command == "timing":
-            print(timing_sequence(" ".join(args.morse)))
-        elif args.command == "audio":
-            write_wav(
-                " ".join(args.morse),
-                args.path,
-                args.wpm,
-                args.frequency,
-                args.sample_rate
-            )
-            print(f"Audio saved to {args.path}")
-    except ValueError as e:
-        parser.error(str(e))
+        if choice == "5":
+            console.print(Align.center(Text("Goodbye!", style=f"bold {GREEN}")))
+            break
+        if choice in ("1", "2", "3", "4"):
+            run_choice(choice)
 
 if __name__ == "__main__":
     main()
