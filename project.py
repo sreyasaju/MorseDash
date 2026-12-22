@@ -3,7 +3,6 @@ import math
 import struct
 import wave
 
-
 MORSE_DICT = {
     'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..',
     'E': '.', 'F': '..-.', 'G': '--.', 'H': '....', 
@@ -99,14 +98,16 @@ def write_wav(morse, path, wpm=15, frequency=600, sample_rate=8000):
         raise ValueError("Words per minute (wpm) must be greater than 0.")
     if frequency <= 0:
         raise ValueError("Frequency must be greater than 0.")
-    if frequency >= sample_rate / 2:
-        raise ValueError("Frequency must be below half the sample rate.")
-
     if sample_rate <= 0:
         raise ValueError("Sample rate must be greater than 0.")
+    if frequency >= sample_rate / 2: # because you need at least two samples per cycle to capture a wave's peaks and troughs without losing its identity.
+        raise ValueError("Frequency must be below half the sample rate.")
+
     
     unit_duration = 1.2/wpm
     unit_frames = int(unit_duration * sample_rate)
+
+    sequence = timing_sequence(morse)
 
     with wave.open(path, 'wb') as wav_file:
         wav_file.setnchannels(1)  # mono
@@ -116,7 +117,7 @@ def write_wav(morse, path, wpm=15, frequency=600, sample_rate=8000):
         audio_samples = bytearray()
         sample_index = 0 #position across entire audio
 
-        for is_on, units in timing_sequence(morse):
+        for is_on, units in sequence:
 
             total_frames = units*unit_frames
 
@@ -136,6 +137,7 @@ def write_wav(morse, path, wpm=15, frequency=600, sample_rate=8000):
 def main():
     parser = argparse.ArgumentParser(description="A morse code convertor tool!")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
 
     enc = subparsers.add_parser("encode", help="Encode a text to morse code")
     enc.add_argument("text", nargs="+", type=str, help="Text to encode")
@@ -161,23 +163,25 @@ def main():
     audio.add_argument(
         "--sample-rate", type=int, default=8000, help="Audio sample rate in Hz"
         )
-
     args = parser.parse_args()
-    if args.command == "encode":
-        print(encode(" ".join(args.text)))
-    elif args.command == "decode":
-        print(decode(" ".join(args.morse)))
-    elif args.command == "timing":
-        print(timing_sequence(" ".join(args.morse)))
-    elif args.command == "audio":
-        write_wav(
-            " ".join(args.morse),
-            args.path,
-            args.wpm,
-            args.frequency,
-            args.sample_rate
-        )
-        print(f"Audio saved to {args.path}")
+    try:
+        if args.command == "encode":
+            print(encode(" ".join(args.text)))
+        elif args.command == "decode":
+            print(decode(" ".join(args.morse)))
+        elif args.command == "timing":
+            print(timing_sequence(" ".join(args.morse)))
+        elif args.command == "audio":
+            write_wav(
+                " ".join(args.morse),
+                args.path,
+                args.wpm,
+                args.frequency,
+                args.sample_rate
+            )
+            print(f"Audio saved to {args.path}")
+    except ValueError as e:
+        parser.error(str(e))
 
 if __name__ == "__main__":
     main()
