@@ -43,6 +43,14 @@ def encode(text):
 def decode(morse):
     """Decode morse code to text"""
 
+    if not morse.strip():
+        return ""
+
+    words = morse.split("/")
+
+    if any(not word.strip() for word in words):
+        raise ValueError("Invalid word separator.")
+
     words = []
 
     for word in morse.split("/"):
@@ -138,7 +146,7 @@ def write_wav(morse, path, wpm=15, frequency=600, sample_rate=8000):
                     audio_samples+=struct.pack('<h', 0)
                 sample_index += 1
 
-        wav_file.writeframes(audio_samples)
+            wav_file.writeframes(audio_samples)
     return sample_index
 
 morse_dash_banner = r"""
