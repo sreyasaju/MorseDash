@@ -1,7 +1,7 @@
 import wave
 import pytest
 
-from project import decode, encode, write_wav, timing_sequence
+from project import decode, encode, timing_sequence, write_wav
 
 
 def test_encode():
@@ -20,7 +20,7 @@ def test_decode():
     assert decode(".... . .-.. .-.. --- / .-- --- .-. .-.. -..") == "HELLO WORLD"
     assert decode("-- --- .-. ... . / -.-. --- -.. .") == "MORSE CODE"
     assert decode(".... . .-.. .-.. --- -.-.--") == "HELLO!"
-    
+
     with pytest.raises(ValueError):
         decode("INVALID MORSE CODE")
         
