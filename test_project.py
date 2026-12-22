@@ -8,7 +8,8 @@ def test_encode():
     assert encode("SOS") == "... --- ..."
     assert encode("HELLO WORLD") == ".... . .-.. .-.. --- / .-- --- .-. .-.. -.."
     assert encode("MORSE CODE") == "-- --- .-. ... . / -.-. --- -.. ."
-    assert encode("PYTHON 3.9") == ".--. -.-- - .... --- -. / ...-- .-.-.- ----."
+    assert encode("HELLO!") == ".... . .-.. .-.. --- -.-.--"
+
 
     with pytest.raises(ValueError):
         encode("INVALID CHARACTERS#")
@@ -18,12 +19,25 @@ def test_decode():
     assert decode("... --- ...") == "SOS"
     assert decode(".... . .-.. .-.. --- / .-- --- .-. .-.. -..") == "HELLO WORLD"
     assert decode("-- --- .-. ... . / -.-. --- -.. .") == "MORSE CODE"
-    assert decode(".--. -.-- - .... --- -. / ...-- .-.-.- ----.") == "PYTHON 3.9"
-
+    assert decode(".... . .-.. .-.. --- -.-.--") == "HELLO!"
+    
     with pytest.raises(ValueError):
         decode("INVALID MORSE CODE")
         
+def test_decode_empty_and_whitespace():
+    assert decode("") == ""
+    assert decode("   ") == ""
+    assert decode("\t\n") == ""
 
+def test_decode_invalid_separators():
+    with pytest.raises(ValueError):
+        decode("... /// ---")
+
+    with pytest.raises(ValueError):
+        decode("/ ...")
+
+    with pytest.raises(ValueError):
+        decode("... /")
 
 def test_timing_sequence():
     morse = "... --- ..."
@@ -86,6 +100,13 @@ def test_timing_sequence_with_invalid_morse_symbol():
     with pytest.raises(ValueError):
         timing_sequence("... --- ... / ... --- ... / ..-.-")
 
+def test_write_wav_invalid_morse(tmp_path):
+    out_path = tmp_path / "invalid.wav"
+
+    with pytest.raises(ValueError):
+        write_wav("... INVALID", str(out_path))
+
+    assert not out_path.exists()
 
 def test_write_wav(tmp_path):
     out_path = tmp_path / "sos.wav"
@@ -132,3 +153,12 @@ def test_write_wav_matches_timing(tmp_path):
             actual.append(any(chunk))
 
     assert actual == expected
+
+
+def test_write_wav_high_wpm(tmp_path):
+    out_path = tmp_path / "high_wpm.wav"
+
+    with pytest.raises(ValueError):
+        write_wav("...", str(out_path), wpm=1000000)
+
+    assert not out_path.exists()

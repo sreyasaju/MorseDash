@@ -109,7 +109,10 @@ def write_wav(morse, path, wpm=15, frequency=600, sample_rate=8000):
 
     
     unit_duration = 1.2/wpm
-    unit_frames = int(unit_duration * sample_rate)
+    unit_frames = round(unit_duration * sample_rate) # replaced int() with round() to prevent truncation.
+
+    if unit_frames < 1:
+        raise ValueError("WPM is too high for the selected sample rate. Reduce WPM or increase sample rate!")
 
     sequence = timing_sequence(morse)
 
@@ -118,12 +121,13 @@ def write_wav(morse, path, wpm=15, frequency=600, sample_rate=8000):
         wav_file.setsampwidth(2)  # 2 bytes per sample
         wav_file.setframerate(sample_rate)
 
-        audio_samples = bytearray()
+
         sample_index = 0 #position across entire audio
 
         for is_on, units in sequence:
 
             total_frames = units*unit_frames
+            audio_samples = bytearray()
 
             for i in range(total_frames):
                 if is_on:
@@ -183,6 +187,8 @@ def run_choice(choice):
 
     user_input = console.input(f"[bold {BLUE}]> [/]").strip()
     if not user_input:
+        console.print("[bold red]Input cannot be empty.[/]")
+        console.input("\nPress Enter to continue...")
         return
 
     try:
@@ -195,7 +201,8 @@ def run_choice(choice):
         else:
             path = Prompt.ask("File name", default="output.wav")
             wpm = int(Prompt.ask("Words per minute", default="15"))
-            write_wav(user_input, path, wpm)
+            frequency = int(Prompt.ask("Frequency (Hz)", default="600"))
+            write_wav(user_input, path, wpm, frequency)
             result = f"Audio saved to {path}"
 
         show_box(result, "Result", GREEN)
@@ -203,7 +210,6 @@ def run_choice(choice):
         show_box(str(error), "Error", PINK)
 
     console.input("\nPress Enter to return to the menu...")
-
 
 def main():
     menu = "\n".join([
@@ -224,6 +230,11 @@ def main():
             break
         if choice in ("1", "2", "3", "4"):
             run_choice(choice)
+        else:
+            console.print(
+                "[bold red]Invalid choice. Please enter a number from 1 to 5.[/]"
+            )
+            console.input("\nPress Enter to continue...")
 
 if __name__ == "__main__":
     main()
